@@ -4,7 +4,7 @@
 
 ## 1. 執行上的決定
 
-- **放在哪個 repo**：PRD 文字寫的是 `VinsOrl/_se` 的 `week11/`，所以第一版放在 `_se/week11/`（commit 2463ed8）。後來你指示要放在 `prd.md` 所在的這個資料夾，也就是 `VinsOrl/_alg` 的 `homework/week11/`，所以全部移到這裡。`_se` 那份 commit 還留著，見第 5 節。
+- **放在哪個 repo**：PRD 文字寫的是 `VinsOrl/_se` 的 `week11/`，所以第一版放在 `_se/week11/`（commit 2463ed8）。後來你指示要放在 `prd.md` 所在的這個資料夾，也就是 `VinsOrl/_alg` 的 `homework/week11/`，所以全部移到這裡。`_se` 裡的那份已經刪除（commit 6a06798）。
 - **`_book` 不是主目錄的建置版**：PRD 說 `_book` 是同一份內容的 book 版本，但實際上它是一本**獨立的六章書**：希爾伯特 → 哥德爾 → 丘奇 → 圖靈 → 喬姆斯基 → 庫克。它比主目錄多了 Hilbert、Gödel、P/NP、SAT、歸約等內容，所以筆記分成 Part A（主目錄）和 Part B（`_book`）兩部分。
 - **哪些檔案只有略讀**：`_bak/`、`_more/` 底下都是備份或草稿，包括 `js0i/_more/_bak/*`、`lisp/_more/lispi_not_test_yet/*`、`_book/code/02-…/_bak/*`。另外，`_book/code/03-丘奇的函數/` 裡的 `numerial.py`、`list.py`、`ycombinator.py` 是 `lambdaCalculus.py` 逐步累加的版本，內容大量重複。
 - **執行程式的方式**：第一次嘗試直接在 `/tmp/alg_ref` clone 下來的資料夾執行程式，被權限分類器擋下。後來改成先**完整讀過**要用的小程式，把它們原封不動複製到 `week11/code/`，只在那裡執行。clone 下來的其他程式都沒有執行，包括直譯器、prover 和 `mip` 範例。
@@ -55,5 +55,5 @@
 
 ## 5. 需要你決定或確認的事
 
-1. `VinsOrl/_se` 裡第一版的 `week11/computational_theory.md`、`NOTES.md`、`code/`（commit 2463ed8，已經 push）要刪掉嗎？我還沒動它，因為那會再 push 一次到 `_se`。
+1. ✅ 已處理：放在 `VinsOrl/_se` 的第一版已經刪除（commit 6a06798），現在只剩這個資料夾裡的版本。
 2. `code/` 只放了 10 個小檔案。要不要再加 `_book` 的 `sat.py`、`halt.py`、`inference.py`？我沒有放，因為 `sat.py` 用了 `eval`，`halt.py` 有一行要跑 1000⁴ 次迴圈。
