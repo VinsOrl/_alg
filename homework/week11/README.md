@@ -15,7 +15,7 @@ Ten of the small example programs are copied into `code/` unchanged, so you can 
 cd code/finiteStateMachine && python3 even0.py
 ```
 
-The Chinese version of these notes is in [computational_theory.md](computational_theory.md). Problems found in the source, the code review and the security notes are in [NOTES.md](NOTES.md).
+The Chinese version of these notes is in [computational_theory.md](computational_theory.md).
 
 ## AI usage
 
@@ -330,7 +330,7 @@ The week answers two questions.
 
 ---
 
-## Check yourself
+## Check myself
 
 1. **Why can't an FSM recognize aⁿbⁿ? What do you need instead?**
    It has a fixed number of states, so it can't remember an unbounded n. You need a stack, which means a pushdown automaton, or equivalently the CFG `S → a S b | a b`.
@@ -358,4 +358,4 @@ cd code/grammar           && python3 anbn.py         # also anbncn.py, english.p
 cd code/lambda            && python3 lambdaCalculus.py
 ```
 
-Run each script from inside its own folder, because they import a module that sits next to them. The FSM scripts print their transition table and then True/False for each test string. The Turing machine prints the six results shown above. The grammar scripts are random, so every run prints a different derivation. The lambda script prints Church numerals 0–10, arithmetic results and two factorials. The code was copied from the course repo unchanged; [NOTES.md](NOTES.md) lists the small bugs found in review, such as `grammar.gen` looping forever if no rule applies.
+Run each script from inside its own folder, because they import a module that sits next to them. The FSM scripts print their transition table and then True/False for each test string. The Turing machine prints the six results shown above. The grammar scripts are random, so every run prints a different derivation. The lambda script prints Church numerals 0–10, arithmetic results and two factorials.
