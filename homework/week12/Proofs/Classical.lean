@@ -3,7 +3,7 @@ Topic 3: False, contradiction, proof by contradiction, classical logic.
 Core Lean has no `by_contra` tactic (that comes from Mathlib), so these proofs
 use minilib's theorems `Minilib.by_contra` and `Minilib.em` (excluded middle,
 minilib's only logic axiom).
-Tactics used: exfalso, contradiction, apply, intro, cases, left, right.
+Tactics used: exfalso, contradiction, apply, intro, cases, left, right, by_cases.
 -/
 import Minilib.Logic
 
@@ -52,5 +52,12 @@ theorem peirce (p q : Prop) : ((p → q) → p) → p := by
     apply h
     intro hp
     exact absurd hp hnp
+
+-- 17. Same as `dne'`, but with core Lean's `by_cases` tactic instead of
+--     minilib. It works, but pulls in Lean's own classical axioms.
+theorem dne_core (p : Prop) (h : ¬ ¬ p) : p := by
+  by_cases hp : p
+  · exact hp
+  · exact absurd hp h
 
 end Week12

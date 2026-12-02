@@ -4,19 +4,25 @@ This week I learned to write logic proofs in Lean 4 and have the compiler check 
 
 The class material is [ccc-lean/lean-minilib](https://github.com/ccc-lean/lean-minilib), a tiny "small mathlib" (about 5,500 lines, no Mathlib, only Lean core). I followed the [Logic chapter of its book](https://ccc-lean.github.io/lean-minilib-books/book/html/Logic.html), which walks through `Minilib/Logic.lean` line by line.
 
+Two extra references came later, both from the cccbook2026 site:
+
+- [用 Lean 學數學](https://cccbook.github.io/cccbook2026/%E9%9B%BB%E8%85%A6/%E6%95%B8%E5%AD%B8/%E7%94%A8Lean%E5%AD%B8%E6%95%B8%E5%AD%B8/) ("Learn math with Lean"). Its chapter 2 (logic) covers the same ground as minilib, plus quantifiers. That's where my quantifier proofs and the [Mathlib-or-not test](#trying-the-cccbook-examples-without-mathlib) came from.
+- [用 Lean 學 AI 數學證明](https://cccbook.github.io/cccbook2026/%E9%9B%BB%E8%85%A6/%E6%95%B8%E5%AD%B8/%E7%94%A8Lean%E5%AD%B8AI%E6%95%B8%E5%AD%B8%E8%AD%89%E6%98%8E/) ("Lean and AI math proofs"). The landing page is a table of contents for a book on the history of formal proof and AI provers (LCF, Coq, Mathlib, AlphaProof, LeanDojo, "vibe proving"). It has no code, but it gave me the bigger picture for the AI section.
+
 What's in this folder:
 
 - `Proofs/Implication.lean`: propositions and implication (5 proofs)
 - `Proofs/AndOr.lean`: And, Or, Not, Iff (5 proofs)
-- `Proofs/Classical.lean`: False, contradiction, classical logic (6 proofs)
-- `Proofs.lean`: imports the three files so `lake build` checks all of them
+- `Proofs/Classical.lean`: False, contradiction, classical logic (7 proofs)
+- `Proofs/Quantifiers.lean`: ∀ and ∃ (7 proofs)
+- `Proofs.lean`: imports the four files so `lake build` checks all of them
 - `lakefile.toml`, `lean-toolchain`, `lake-manifest.json`: the Lake project, which pulls minilib from GitHub at a fixed commit
 
 ```bash
 lake build
 ```
 
-All 16 proofs compile with no `sorry`.
+All 24 proofs compile with no `sorry`.
 
 ## AI usage
 
@@ -117,7 +123,7 @@ rev = "a5250e12f808e8e19462e22a72360808af56b26c"
 name = "Proofs"
 ```
 
-I pin `rev` to an exact commit so the build never changes under me if minilib gets updated. My files only `import Minilib.Logic`, not `import Minilib`, so Lake builds just the Logic module (13 jobs, about 3 seconds) instead of the whole library:
+I pin `rev` to an exact commit so the build never changes under me if minilib gets updated. My files only `import Minilib.Logic`, not `import Minilib`, so Lake builds just the Logic module instead of the whole library. This is the first build (13 jobs, about 3 seconds). After I added `Quantifiers.lean` it became 15 jobs:
 
 ```
 ✔ [3/13] Built Minilib.Logic (158ms)
@@ -391,6 +397,120 @@ Lean confirms which proofs are classical:
 
 The contrapositive (`contra`) needs no axiom. It just runs the function `p → q` "backwards" through `¬ q`. Going the other way, from `¬ q → ¬ p` back to `p → q`, would need `em`.
 
+**minilib's `em` vs. Lean's own classical logic.** The cccbook page does double negation with `Classical.byContradiction`, which is in core Lean. Core also has a `by_cases` tactic, so I wrote the same proof a second way:
+
+```lean
+theorem dne_core (p : Prop) (h : ¬ ¬ p) : p := by
+  by_cases hp : p
+  · exact hp
+  · exact absurd hp h
+```
+
+It's shorter and needs no minilib. But look at what it costs:
+
+```
+'Week12.dne_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Week12.dne'' depends on axioms: [Minilib.em]
+'Classical.em' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+Lean's built-in excluded middle is derived from three axioms, including the axiom of choice. minilib's is one axiom and nothing else. The Logic chapter says exactly this, and here I saw it for myself. Same theorem, but `#print axioms` shows which foundation each proof stands on.
+
+### 4. Quantifiers: ∀ and ∃
+
+**The idea.** These are the last piece of minilib's Logic chapter (§10) and of the cccbook's section 02.2. They follow the same "proofs are programs" pattern:
+
+- A proof of `∀ x, P x` is a **function**: give it any `x`, get back a proof of `P x`. So `intro x` works, just like for `→`.
+- A proof of `∃ x, P x` is a **pair**: a witness `x` together with a proof of `P x`. You build it with `⟨x, proof⟩` and take it apart with `obtain ⟨x, hx⟩ := h`.
+
+The cccbook uses Mathlib's `use 2` to give a witness. Without Mathlib that's an `unknown tactic`, so I use `refine` with a hole instead:
+
+```lean
+theorem exists_square_four : ∃ n : Nat, n * n = 4 := by
+  refine ⟨2, ?_⟩
+  decide
+```
+
+`refine ⟨2, ?_⟩` fills in the witness and leaves the proof part as a hole `?_`. The goal becomes:
+
+```
+⊢ 2 * 2 = 4
+```
+
+That's plain arithmetic on concrete numbers, so `decide` just computes it.
+
+**Using an ∃ you already have:**
+
+```lean
+theorem exists_weaken (α : Type) (P Q : α → Prop)
+    (hpq : ∀ x, P x → Q x) (h : ∃ x, P x) : ∃ x, Q x := by
+  obtain ⟨x, hx⟩ := h
+  exact ⟨x, hpq x hx⟩
+```
+
+After `obtain`, the existential is gone and I hold an actual witness:
+
+```
+hpq : ∀ (x : α), P x → Q x
+x : α
+hx : P x
+⊢ ∃ x, Q x
+```
+
+Now `hpq x hx : Q x`, so the same `x` works as the witness for `Q`. Note how `hpq x` is just function application. The `∀` really is a function.
+
+**Order matters.** The cccbook makes a point I liked: `∀ n, ∃ m, m > n` and `∃ m, ∀ n, m > n` look almost the same, but one is true and one is false. The first says "every number has a bigger one" (take `m = n + 1`). The second says "one number is bigger than all numbers", including itself. So I proved the first and *disproved* the second:
+
+```lean
+theorem not_exists_biggest : ¬ ∃ m : Nat, ∀ n, m > n := by
+  intro h
+  obtain ⟨m, hm⟩ := h
+  exact Nat.lt_irrefl m (hm m)
+```
+
+`intro h` (remember `¬` is `→ False`):
+
+```
+h : ∃ m, ∀ (n : Nat), m > n
+⊢ False
+```
+
+`obtain` pulls out the supposed biggest number:
+
+```
+m : Nat
+hm : ∀ (n : Nat), m > n
+⊢ False
+```
+
+Then I feed `m` itself into `hm`. `hm m : m > m`, and `Nat.lt_irrefl m` says that's impossible.
+
+**Negation and quantifiers.** `¬ ∃ x, P x ↔ ∀ x, ¬ P x` (`not_exists_iff`) needs no axiom. Both directions just move a function around. The other one, `¬ ∀ x, P x → ∃ x, ¬ P x`, needs excluded middle. Knowing "not every x works" doesn't hand you a *specific* failing x. minilib already proves it, so I just call `Minilib.not_forall.mp h`. Lean agrees:
+
+```
+'Week12.not_exists_iff' does not depend on any axioms
+'Week12.not_exists_biggest' does not depend on any axioms
+'Week12.counterexample' depends on axioms: [Minilib.em]
+```
+
+### Trying the cccbook examples without Mathlib
+
+The cccbook assumes Mathlib. I don't have it, so I ran its tactics in my project to see what core Lean plus minilib can do:
+
+| From the cccbook | Result here | What I use instead |
+|---|---|---|
+| `use 2` | `unknown tactic` | `refine ⟨2, ?_⟩` or `exact ⟨2, rfl⟩` |
+| `tauto` | `unknown tactic` | prove it by hand with `intro` / `apply` |
+| `push_neg at h` | `unknown tactic` | `Minilib.not_forall.mp h` |
+| `by_contra h` | `unknown tactic` | `apply Minilib.by_contra` |
+| `p ∧ q ↔ q ∧ p := by simp` | `simp made no progress` | `and_comm_iff` (proof 8) |
+| `by_cases hp : p` | works | uses Lean's classical axioms (see above) |
+| `obtain ⟨n, hn⟩ := h` | works | |
+| `Classical.byContradiction h` | works | |
+| `exact?` | works: `Try this: exact Or.symm (Or.inr hp)` | handy for finding a lemma name |
+
+One more thing I found: the page's example `(p q : Prop) : (p → q) → (q → r) → p → r := by tauto` never declares `r`. In my project Lean didn't complain about `r`, because `autoImplicit` is on by default and it quietly turned `r` into `r : Sort ?u`. The only error was `tauto` itself. minilib turns that off (`set_option autoImplicit false`) for exactly this reason: a typo should be an error, not a silently invented variable.
+
 ---
 
 ## Tactic cheat sheet
@@ -408,6 +528,11 @@ The contrapositive (`contra`) needs no axiom. It just runs the function `p → q
 | `contradiction` | close the goal if the hypotheses clash | with `hp : p`, `hnp : ¬p` |
 | `apply Minilib.by_contra` | proof by contradiction (goal `p` becomes `¬p → False`) | then `intro hnp` |
 | `cases Minilib.em p with` | excluded middle: split into `p` / `¬ p` | see `peirce` |
+| `by_cases hp : p` | core's excluded middle (Lean's own axioms) | see `dne_core` |
+| `refine ⟨x, ?_⟩` | prove `∃` by giving the witness `x`, leaving the proof as a goal | `refine ⟨2, ?_⟩` |
+| `obtain ⟨x, hx⟩ := h` | unpack `h : ∃ x, P x` into a witness and its proof | `obtain ⟨m, hm⟩ := h` |
+| `rfl` / `decide` | close a goal by computation | `decide` on `2 * 2 = 4` |
+| `exact?` | search for a lemma that closes the goal | prints `Try this: ...` |
 | `·` | focus on the next goal | `· exact hq` |
 | `trace_state` | print the current goals (debug only) | I used it to get these walkthroughs |
 
@@ -426,7 +551,8 @@ That was it. There was no separate prompt per topic. The brief says to install L
 - It read the Logic chapter before writing anything and followed its order. Several proofs mirror minilib's own (`chain` = `imp_trans`, `contra` = `contraposition`, `not_or_iff` = `demorgan_or`).
 - Before writing the proofs, it compiled a small test file that used every tactic the brief names, so it could see which ones exist without Mathlib. That way the problems showed up before any real proof depended on them.
 - It kept my theorems in a `Week12` namespace and wrote `Minilib.` in front of library names instead of `open Minilib`, and it tested that choice too (see below).
-- All 16 final proofs compiled on the first `lake build`. I'm not hiding a list of failed attempts. There weren't any for the final files.
+- All 16 proofs in the first round compiled on the first `lake build`. I'm not hiding a list of failed attempts. There weren't any for those files.
+- Later I sent a second prompt: the two cccbook links with no other instructions. The agent read them, saw that quantifiers were missing, and tested each cccbook tactic in my project before using any (the table above). Then it added `Quantifiers.lean` and `dne_core`. Those 8 new proofs also compiled first time.
 
 **What the compiler caught (from deliberate test files)**
 
@@ -476,8 +602,8 @@ My takeaway on AI + Lean: it's a really good pairing, because the AI can be conf
 4. **`by_contra h` gives "unknown tactic". Why, and what do you write instead?**
    That tactic comes from Mathlib, which this project doesn't use. Write `apply Minilib.by_contra`, then `intro h`.
 
-5. **How do you check that a proof doesn't secretly rely on an axiom?**
-   Run `#print axioms TheoremName`. "does not depend on any axioms" means it's purely constructive.
+5. **`∀ n, ∃ m, m > n` is true but `∃ m, ∀ n, m > n` is false. How do you prove the second one is false?**
+   Assume it, `obtain` the "biggest" `m`, then apply its `∀` to `m` itself. That gives `m > m`, which `Nat.lt_irrefl` rules out. (And to check whether any proof relies on an axiom, run `#print axioms`.)
 
 ---
 
@@ -487,4 +613,4 @@ My takeaway on AI + Lean: it's a really good pairing, because the AI can be conf
 lake build
 ```
 
-The first run downloads Lean 4.36.0 (if elan doesn't have it yet) and fetches minilib at the pinned commit into `.lake/`, then builds `Minilib.Logic` and the three proof files. "Build completed successfully" means every proof was checked. If a proof were wrong, the build would fail and point at the line. To see which axioms a proof uses, put `#print axioms Week12.peirce` after `import Proofs` in a scratch file and run `lake env lean` on that file.
+The first run downloads Lean 4.36.0 (if elan doesn't have it yet) and fetches minilib at the pinned commit into `.lake/`, then builds `Minilib.Logic` and the four proof files (15 jobs). "Build completed successfully" means every proof was checked. If a proof were wrong, the build would fail and point at the line. To see which axioms a proof uses, put `#print axioms Week12.peirce` after `import Proofs` in a scratch file and run `lake env lean` on that file.

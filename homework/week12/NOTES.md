@@ -24,6 +24,14 @@ Findings, blockers and deviations from the brief. The explanations are all in RE
 - `open Minilib` makes `and_comm` (and other names) ambiguous with core. My code uses a `Week12` namespace and the `Minilib.` prefix.
 - `Minilib.and_or_distrib_left` depends on `Minilib.em`. My `Week12.and_or_distrib` proves the same statement with no axioms.
 
+## Extra references (follow-up)
+
+- The two cccbook2026 pages were read after the first push. The "用 Lean 學 AI 數學證明" landing page is a table of contents for a book, with no code or commands. "用 Lean 學數學" ch. 2 (02.1–02.4) and 01.3 (setup) were read.
+- What was added: `Proofs/Quantifiers.lean` (7 proofs on ∀/∃, which minilib Logic §10 also covers but the first round had skipped) and `dne_core` in `Classical.lean` (core `by_cases`, for comparing axioms). Total is now 24 proofs.
+- The cccbook assumes Mathlib. `use`, `tauto` and `push_neg` give `unknown tactic` here, and `simp` makes no progress on `p ∧ q ↔ q ∧ p`. `by_cases`, `obtain`, `exact?` and `Classical.byContradiction` work in core.
+- **Possible bug in the source:** the 02.3 example `(p q : Prop) : (p → q) → (q → r) → p → r := by tauto` never declares `r`. With default `autoImplicit` it gets auto-bound as `r : Sort ?u`. With minilib's `autoImplicit false` it would be an error.
+- 01.3 suggests the Mathlib `lake exe cache get` route. It isn't needed here, because this project doesn't use Mathlib.
+
 ## Reviews
 
 - **code-review-skill:** it has no Lean guide, so I used its general checklist (correctness, naming, comments, reuse). One fix: the `Classical.lean` header listed `rcases`, which that file doesn't use. Otherwise no issues. Build has no warnings and no `sorry`.
