@@ -1,0 +1,10 @@
+name = "week12"
+defaultTargets = ["Proofs"]
+
+[[require]]
+name = "minilib"
+git = "https://github.com/ccc-lean/lean-minilib"
+rev = "a5250e12f808e8e19462e22a72360808af56b26c"
+
+[[lean_lib]]
+name = "Proofs"
