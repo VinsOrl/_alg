@@ -540,7 +540,7 @@ One more thing I found: the page's example `(p q : Prop) : (p → q) → (q → 
 
 ## How I used AI
 
-I did this week with Claude Code. The real prompt was one message: I attached the assignment brief (`prd.md`) and wrote
+I did this week with Claude Code. The real prompt was one message: I attached the assignment brief (`prd.md`; the full text is in [PROMPTING.md](PROMPTING.md)) and wrote
 
 > see it and execute the tasks
 

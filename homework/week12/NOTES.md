@@ -9,7 +9,7 @@ Findings, blockers and deviations from the brief. The explanations are all in RE
 - **`/advisor`:** used as the advisor tool (no slash command exists). It was consulted twice: once before writing anything and once at the end. It was not consulted before every single step. The second check found mistakes in the README's AI section, which were fixed in a follow-up commit.
 - **Per-topic prompts:** none existed. The only prompt was the attached prd.md plus "see it and execute the tasks". The README says so.
 - **Commit attribution:** no Co-Authored-By or Claude lines, as the brief and earlier weeks require.
-- **prd.md** is not committed, the same as week11 (earlier weeks never committed their brief).
+- **prd.md** is not committed, the same as week11. Its text is published as PROMPTING.md, which I uploaded myself.
 
 ## Setup facts
 
