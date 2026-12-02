@@ -58,7 +58,7 @@ The [install manual](https://lean-lang.org/install/manual/) says to pipe the ela
 curl https://elan.lean-lang.org/elan-init.sh -sSf | sh
 ```
 
-**Problem I hit:** the AI agent I was working with refused to pipe a downloaded script straight into `sh` (its safety check blocked it). That's a fair rule, so I split it into two steps: download first, look at what it fetches, then run it.
+**Problem I hit:** the AI agent I was working with first tried to download the installer (from the raw GitHub URL, not `elan.lean-lang.org`) and run it in one single command. Its safety check blocked that. Fair enough, so I split it into separate steps: download first, look at what it fetches, then run it.
 
 ```bash
 curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
@@ -415,13 +415,23 @@ The contrapositive (`contra`) needs no axiom. It just runs the function `p → q
 
 ## How I used AI
 
-I did this week with Claude Code. Honestly, the "prompt" was not a separate question per topic. It was the assignment brief itself: install Lean, build minilib, follow the Logic chapter, write at least 10 proofs with no `sorry`, and explain everything here. The agent did the install, read the book, wrote the proofs, and ran the compiler. I'm not going to invent per-topic prompts that never happened.
+I did this week with Claude Code. The real prompt was one message: I attached the assignment brief (`prd.md`) and wrote
+
+> see it and execute the tasks
+
+That was it. There was no separate prompt per topic. The brief says to install Lean, build minilib, follow the Logic chapter, write at least 10 proofs with no `sorry`, and explain everything here. The agent did the install, read the book, wrote the proofs, and ran the compiler. I'm not going to invent per-topic prompts that never happened.
 
 **What it got right**
 
 - It read the Logic chapter before writing anything and followed its order. Several proofs mirror minilib's own (`chain` = `imp_trans`, `contra` = `contraposition`, `not_or_iff` = `demorgan_or`).
-- Before writing the proofs, it tested which tactics exist without Mathlib. That's how the `by_contra` problem showed up early instead of in the middle of a proof.
-- It avoided `open Minilib`. I checked why: with `open Minilib`, writing `and_comm` fails with
+- Before writing the proofs, it compiled a small test file that used every tactic the brief names, so it could see which ones exist without Mathlib. That way the problems showed up before any real proof depended on them.
+- It kept my theorems in a `Week12` namespace and wrote `Minilib.` in front of library names instead of `open Minilib`, and it tested that choice too (see below).
+- All 16 final proofs compiled on the first `lake build`. I'm not hiding a list of failed attempts. There weren't any for the final files.
+
+**What the compiler caught (from deliberate test files)**
+
+- `by_contra h` as a tactic: `error: unknown tactic`. That tactic is Mathlib's. The fix was `apply Minilib.by_contra`.
+- `open Minilib` and then using `and_comm`:
   ```
   error: Ambiguous term
     and_comm
@@ -429,14 +439,16 @@ I did this week with Claude Code. Honestly, the "prompt" was not a separate ques
     _root_.and_comm : p ∧ q ↔ q ∧ p
     Minilib.and_comm : p ∧ q ↔ q ∧ p
   ```
-  because minilib redefines names that are already in core. My theorems live in a `Week12` namespace, and I write `Minilib.` in front of anything from the library.
-- All 16 final proofs compiled on the first `lake build`. I'm not hiding a list of failed attempts. There weren't any for the final files.
+  minilib redefines names that are already in core, so opening the whole namespace causes clashes.
 
-**What it got wrong, and what the compiler and checks caught**
+**What it got wrong**
 
-- It assumed `by_contra` would work as a tactic, like in Mathlib. The compiler said `unknown tactic`, and the fix was `apply Minilib.by_contra`.
-- It first tried to install elan with `curl ... | sh`, exactly as the manual says. The agent's own safety check blocked running a piped download, so it downloaded the script, checked where it fetches from, and ran it separately.
-- One thing the compiler *didn't* catch, and couldn't: whether a proof is the one I *meant*. Lean happily accepted minilib's `em`-based distribution law. Only `#print axioms` showed it used an axiom it didn't need. Compiling proves the statement is true. It doesn't tell you the proof is the simplest one.
+- The comment at the top of `Classical.lean` listed `rcases` as one of the tactics used, but that file never uses it. The compiler can't catch a wrong comment. The code-review pass did, and I fixed it.
+- Its first attempt to install elan downloaded the installer and ran it in one command. The agent's own safety check blocked that, so it downloaded the script, checked where it fetches from, and ran it as a separate step.
+
+**What the compiler can't catch**
+
+Whether a proof is the one I *meant*. Lean happily accepted minilib's `em`-based distribution law. Only `#print axioms` showed it used an axiom it didn't need. Compiling proves the statement is true. It doesn't tell you the proof is the simplest one, or that the comments next to it are right.
 
 My takeaway on AI + Lean: it's a really good pairing, because the AI can be confidently wrong and the compiler doesn't care how confident it sounds. Anything that compiled, I trust. Anything the AI *said* about a proof (like which axioms it needs), I checked with Lean.
 
