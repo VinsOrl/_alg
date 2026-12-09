@@ -1,0 +1,6 @@
+name = "lambda-lean"
+version = "0.1.0"
+defaultTargets = ["LambdaLean"]
+
+[[lean_lib]]
+name = "LambdaLean"
